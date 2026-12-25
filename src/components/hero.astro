@@ -6,6 +6,7 @@ import PriceData from "./PriceData.astro";
 import SizeChart from "./SizeChart.astro";
 import concept from "../assets/merch-concept.webp";
 import { products } from "../scripts/preorder-items-data";
+import { dropStructuredData } from "../scripts/product-structured-data";
 import { getPriceAmounts } from "../scripts/prices";
 import { SHIRT_SIZES, SOCK_SIZES } from "../scripts/preorder-lab/body";
 import cutouts from "../scripts/product-cutouts.json";
@@ -14,35 +15,7 @@ import cutouts from "../scripts/product-cutouts.json";
 const prices = await getPriceAmounts();
 
 // Structured data for search: each item as a Product on preorder, with its Stripe price.
-const origin = Astro.url.origin;
-const productName = (product: (typeof products)[number]) =>
-    product.title.map((word) => (word === "ASCII" ? word : word[0] + word.slice(1).toLowerCase())).join(" ");
-const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "Purdue Hackers winter 2026 drop",
-    itemListElement: products.map((product, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        item: {
-            "@type": "Product",
-            name: `Purdue Hackers ${productName(product)}`,
-            description: product.description.join(" "),
-            image: product.images.map((image) => new URL(image.src, origin).href),
-            brand: { "@type": "Brand", name: "Purdue Hackers" },
-            url: `${origin}/?item=${product.id}`,
-            ...(prices[product.id] != null && {
-                offers: {
-                    "@type": "Offer",
-                    price: prices[product.id].toFixed(2),
-                    priceCurrency: "USD",
-                    availability: "https://schema.org/PreOrder",
-                    url: `${origin}/?item=${product.id}`,
-                },
-            }),
-        },
-    })),
-};
+const structuredData = dropStructuredData(Astro.url.origin, prices);
 
 // Where each cutout lands in the pile, as % of the pile's width (x, w) and height (y).
 // z is the stacking order; grow is how much it scales up on hover.
