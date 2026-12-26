@@ -6,16 +6,16 @@ import PriceData from "./PriceData.astro";
 import SizeChart from "./SizeChart.astro";
 import concept from "../assets/merch-concept.webp";
 import { products } from "../scripts/preorder-items-data";
-import { dropStructuredData } from "../scripts/product-structured-data";
+import { storefrontStructuredData, productPath, productName } from "../scripts/product-structured-data";
 import { getPriceAmounts } from "../scripts/prices";
 import { SHIRT_SIZES, SOCK_SIZES } from "../scripts/preorder-lab/body";
 import cutouts from "../scripts/product-cutouts.json";
 
-// From Stripe; if it can't be reached the page still renders, just without prices.
+interface Props { product?: (typeof products)[number]; }
+const { product: selected } = Astro.props;
+// The same catalog result drives both visible prices and the offer schema.
 const prices = await getPriceAmounts();
-
-// Structured data for search: each item as a Product on preorder, with its Stripe price.
-const structuredData = dropStructuredData(Astro.url.origin, prices);
+const structuredData = storefrontStructuredData(prices, selected);
 
 // Where each cutout lands in the pile, as % of the pile's width (x, w) and height (y).
 // z is the stacking order; grow is how much it scales up on hover.
@@ -33,7 +33,7 @@ const PILE = {
     <div class="home__stage">
         <canvas id="scene" aria-hidden="true"></canvas>
         <h1 id="page-title" class="sr-only">
-            Purdue Hackers Merch
+            Purdue Hackers Merch{selected && ` · ${productName(selected)}`}
         </h1>
         <div class="home__intro">
             <p class="home__descriptor">for the doers, makers, and dreamers</p>
@@ -115,11 +115,13 @@ const PILE = {
             <ul class="shop-list">
                 {products.map((product) => (
                     <li data-reveal>
-                        <button
+                        <a
                             class="shop-list__row"
-                            type="button"
+                            href={`${productPath(product)}#shop`}
+                            data-astro-reload
+                            data-astro-prefetch="false"
                             data-item={product.id}
-                            aria-expanded="false"
+                            aria-expanded={selected?.id === product.id ? "true" : "false"}
                             aria-controls={`shop-detail-${product.id}`}
                         >
                             <span class="shop-list__name">{product.name}</span>
@@ -134,13 +136,13 @@ const PILE = {
                                     </span>
                                 )}
                             </span>
-                        </button>
+                        </a>
                     </li>
                 ))}
             </ul>
 
             <div class="shop-detail" data-reveal>
-                <p class="shop-detail__hint" data-detail="">
+                <p class="shop-detail__hint" data-detail="" hidden={!!selected}>
                     pick an item to see the details.
                 </p>
                 {products.map((product) => {
@@ -155,9 +157,9 @@ const PILE = {
                             class="shop-detail__item"
                             id={`shop-detail-${product.id}`}
                             data-detail={product.id}
-                            hidden
+                            hidden={selected?.id !== product.id}
                         >
-                            <p class="shop-detail__blurb">{product.blurb}</p>
+                            <p class="shop-detail__blurb">{product.description.join(" ")}</p>
                             {product.sizing && (
                                 <figure class="shop-detail__sizing">
                                     <figcaption>size chart</figcaption>
@@ -272,7 +274,7 @@ const PILE = {
                 CHECKOUT
             </DitherButton>
             <p class="shop-note" data-reveal>
-                pickup at a spring 2027 Hack Night at Purdue. final designs may vary.
+                pickup at a spring 2027 <a href="https://events.purduehackers.com/hack-night">Hack Night</a> at Purdue. final designs may vary.
             </p>
         </div>
 
