@@ -255,6 +255,7 @@
 }
 
 .shop-list__row {
+  text-decoration: none;
   display: flex;
   width: 100%;
   min-height: 52px;

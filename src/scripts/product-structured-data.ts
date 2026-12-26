@@ -33,7 +33,17 @@ export const pickupShippingDetails = {
   },
 } as const;
 
-const productName = (product: Product) =>
+export const STORE_ORIGIN = "https://merch.purduehackers.com";
+
+export function selectedProduct(params: URLSearchParams) {
+  return products.find((product) => product.id === params.get("item"));
+}
+
+export function productPath(product: Product) {
+  return `/?item=${encodeURIComponent(product.id)}`;
+}
+
+export const productName = (product: Product) =>
   product.title.map((word) => (word === "ASCII" ? word : word[0] + word.slice(1).toLowerCase())).join(" ");
 
 /** Homepage ItemList of the winter 2026 drop, with priced Offers when the catalog loaded. */
@@ -47,18 +57,19 @@ export function dropStructuredData(origin: string, prices: Record<string, number
       position: index + 1,
       item: {
         "@type": "Product",
+        "@id": `${origin}${productPath(product)}#product`,
         name: `Purdue Hackers ${productName(product)}`,
         description: product.description.join(" "),
         image: product.images.map((image) => new URL(image.src, origin).href),
         brand: { "@type": "Brand", name: "Purdue Hackers" },
-        url: `${origin}/?item=${product.id}`,
-        ...(prices[product.id] != null && {
+        url: `${origin}${productPath(product)}`,
+        ...(Number.isFinite(prices[product.id]) && prices[product.id] >= 0 && {
           offers: {
             "@type": "Offer",
             price: prices[product.id].toFixed(2),
             priceCurrency: "USD",
             availability: "https://schema.org/PreOrder",
-            url: `${origin}/?item=${product.id}`,
+            url: `${origin}${productPath(product)}`,
             availableDeliveryMethod: "https://schema.org/OnSitePickup",
             hasMerchantReturnPolicy: merchantReturnPolicy,
             shippingDetails: pickupShippingDetails,
@@ -67,4 +78,12 @@ export function dropStructuredData(origin: string, prices: Record<string, number
       },
     })),
   };
+}
+
+/** Deep links describe one item. The unfiltered storefront lists the whole collection. */
+export function storefrontStructuredData(prices: Record<string, number>, product?: Product) {
+  const drop = dropStructuredData(STORE_ORIGIN, prices);
+  if (!product) return drop;
+  const match = drop.itemListElement.find(({ item }) => item.url === STORE_ORIGIN + productPath(product));
+  return match ? { "@context": drop["@context"], ...match.item } : drop;
 }

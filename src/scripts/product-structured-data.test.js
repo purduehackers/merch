@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropStructuredData, merchantReturnPolicy, pickupShippingDetails } from "./product-structured-data.ts";
+import { selectedProduct, storefrontStructuredData, dropStructuredData, merchantReturnPolicy, pickupShippingDetails } from "./product-structured-data.ts";
 
 const origin = "https://merch.purduehackers.com";
 const prices = { shirt: 25, tote: 12, socks: 10, keychain: 5 };
@@ -46,4 +46,19 @@ test("products without a catalog price omit offers", () => {
   const byId = Object.fromEntries(data.itemListElement.map((entry) => [entry.item.url.split("=")[1], entry.item]));
   assert.equal(byId.shirt.offers.price, "25.00");
   assert.equal("offers" in byId.tote, false);
+});
+
+test("only catalog items get a product canonical and a matching offer", () => {
+  for (const id of Object.keys(prices)) {
+    const product = selectedProduct(new URLSearchParams({ item: id, utm_source: "campaign" }));
+    const data = storefrontStructuredData(prices, product);
+    assert.equal(data["@type"], "Product");
+    assert.equal(data.url, `${origin}/?item=${id}`);
+    assert.equal(data.offers.url, data.url);
+    assert.equal(data.offers.price, prices[id].toFixed(2));
+    assert.equal(data.image[0].startsWith(origin + "/"), true);
+  }
+  assert.equal(selectedProduct(new URLSearchParams("item=other")), undefined);
+  assert.equal(storefrontStructuredData(prices)["@type"], "ItemList");
+  assert.equal(storefrontStructuredData({}, selectedProduct(new URLSearchParams("item=shirt"))).offers, undefined);
 });

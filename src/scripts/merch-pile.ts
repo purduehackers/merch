@@ -9,7 +9,7 @@ const init = () => {
   shop.dataset.ready = "true";
 
   const hits = [...shop.querySelectorAll<HTMLElement>(".pile__hit[data-item]")];
-  const rows = [...shop.querySelectorAll<HTMLButtonElement>(".shop-list__row[data-item]")];
+  const rows = [...shop.querySelectorAll<HTMLAnchorElement>(".shop-list__row[data-item]")];
   const details = [...shop.querySelectorAll<HTMLElement>("[data-detail]")];
   let pinned = "";
 
@@ -40,7 +40,15 @@ const init = () => {
     });
     hit.addEventListener("click", () => select(id));
   }
-  for (const row of rows) row.addEventListener("click", () => select(row.dataset.item ?? ""));
+  for (const row of rows) {
+    row.addEventListener("click", (event) => {
+      // Ordinary clicks keep the cart and pile in place. Long-press, copy
+      // link and open-in-new-tab still reach the server-rendered selection.
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      select(row.dataset.item ?? "");
+    });
+  }
 
   // opened from a shared link with ?item=…
   const shared = new URLSearchParams(location.search).get("item");
