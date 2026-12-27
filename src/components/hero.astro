@@ -159,7 +159,7 @@ const PILE = {
                             data-detail={product.id}
                             hidden={selected?.id !== product.id}
                         >
-                            <p class="shop-detail__blurb">{product.description.join(" ")}</p>
+                            <p class="shop-detail__blurb">{product.blurb}</p>
                             {product.sizing && (
                                 <figure class="shop-detail__sizing">
                                     <figcaption>size chart</figcaption>
@@ -274,7 +274,7 @@ const PILE = {
                 CHECKOUT
             </DitherButton>
             <p class="shop-note" data-reveal>
-                pickup at a spring 2027 <a href="https://events.purduehackers.com/hack-night">Hack Night</a> at Purdue. final designs may vary.
+                pickup at a spring 2027 Hack Night at Purdue. final designs may vary.
             </p>
         </div>
 

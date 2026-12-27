@@ -41,6 +41,12 @@ const init = () => {
     hit.addEventListener("click", () => select(id));
   }
   for (const row of rows) {
+    // Keep the previous button's Space activation alongside native link behavior.
+    row.addEventListener("keydown", (event) => {
+      if (event.key !== " " || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!event.repeat) select(row.dataset.item ?? "");
+    });
     row.addEventListener("click", (event) => {
       // Ordinary clicks keep the cart and pile in place. Long-press, copy
       // link and open-in-new-tab still reach the server-rendered selection.
