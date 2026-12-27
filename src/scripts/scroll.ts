@@ -70,7 +70,8 @@ function initScroll() {
 
   // opened at /#shop (a shared link, or "back to the shop"): go there before the first
   // update() below, which would otherwise see the top of the page and drop the #shop
-  if (location.hash === '#shop' && shop) lenis.scrollTo(shop, { immediate: true, force: true });
+  const itemLink = !location.hash && shop?.querySelector('.shop-list__row[aria-expanded="true"]');
+  if ((location.hash === '#shop' || itemLink) && shop) lenis.scrollTo(shop, { immediate: true, force: true });
 
   rafId = requestAnimationFrame(raf);
   lenis.on('scroll', update);
